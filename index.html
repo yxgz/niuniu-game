@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>妞妞的解压小游戏</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #ffeaa7 0%, #fab1a0 50%, #fd79a8 100%);
+            min-height: 100vh;
+            overflow: hidden;
+            touch-action: none;
+        }
+
+        #gameCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .ui-layer {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .score-board {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255,255,255,0.9);
+            padding: 12px 24px;
+            border-radius: 30px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        .score-board .label {
+            font-size: 14px;
+            color: #636e72;
+            margin-bottom: 4px;
+        }
+
+        .score-board .score {
+            font-size: 28px;
+            font-weight: bold;
+            color: #e84393;
+        }
+
+        .score-board .target {
+            font-size: 12px;
+            color: #b2bec3;
+            margin-top: 2px;
+        }
+
+        .hint {
+            position: absolute;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255,255,255,0.85);
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 14px;
+            color: #636e72;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.7; transform: translateX(-50%) scale(1); }
+            50% { opacity: 1; transform: translateX(-50%) scale(1.05); }
+        }
+
+        /* 开始界面 */
+        .start-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #ffeaa7 0%, #fab1a0 50%, #fd79a8 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            transition: opacity 0.5s;
+        }
+
+        .start-screen.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .start-screen h1 {
+            font-size: 32px;
+            color: #fff;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 10px;
+            text-align: center;
+            padding: 0 20px;
+        }
+
+        .start-screen .subtitle {
+            font-size: 18px;
+            color: rgba(255,255,255,0.9);
+            margin-bottom: 40px;
+            text-align: center;
+            padding: 0 30px;
+            line-height: 1.6;
+        }
+
+        .start-screen .bad-guy {
+            font-size: 80px;
+            margin-bottom: 20px;
+            animation: shake 0.5s infinite;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: rotate(-5deg); }
+            50% { transform: rotate(5deg); }
+        }
+
+        .start-btn {
+            background: #fff;
+            color: #e84393;
+            border: none;
+            padding: 16px 50px;
+            border-radius: 50px;
+            font-size: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+            transition: transform 0.2s;
+            pointer-events: auto;
+        }
+
+        .start-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* 结局界面 */
+        .end-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #ffeaa7 0%, #fab1a0 50%, #fd79a8 100%);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            padding: 40px 30px;
+            text-align: center;
+        }
+
+        .end-screen.active {
+            display: flex;
+        }
+
+        .end-screen h2 {
+            font-size: 28px;
+            color: #fff;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .end-screen .message {
+            background: rgba(255,255,255,0.95);
+            padding: 30px;
+            border-radius: 20px;
+            max-width: 400px;
+            width: 100%;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+
+        .end-screen .message p {
+            font-size: 18px;
+            color: #2d3436;
+            line-height: 2;
+            margin-bottom: 10px;
+        }
+
+        .end-screen .message .highlight {
+            color: #e84393;
+            font-weight: bold;
+            font-size: 20px;
+        }
+
+        .end-screen .heart {
+            font-size: 60px;
+            margin: 20px 0;
+            animation: heartbeat 1s infinite;
+        }
+
+        @keyframes heartbeat {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+        }
+
+        .restart-btn {
+            margin-top: 30px;
+            background: #fff;
+            color: #e84393;
+            border: none;
+            padding: 14px 40px;
+            border-radius: 50px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+
+        /* 飘浮文字 */
+        .float-text {
+            position: absolute;
+            font-size: 20px;
+            font-weight: bold;
+            color: #e84393;
+            pointer-events: none;
+            animation: floatUp 1s ease-out forwards;
+            z-index: 20;
+        }
+
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(-100px) scale(1.5); }
+        }
+
+        /* 滑动轨迹 */
+        .swipe-trail {
+            position: absolute;
+            height: 4px;
+            background: linear-gradient(90deg, transparent, #e84393, transparent);
+            border-radius: 2px;
+            pointer-events: none;
+            z-index: 15;
+            animation: fadeOut 0.5s forwards;
+        }
+
+        @keyframes fadeOut {
+            0% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+    <!-- 开始界面 -->
+    <div class="start-screen" id="startScreen">
+        <div class="bad-guy">🙇‍♂️</div>
+        <h1>妞妞的解压小游戏</h1>
+        <p class="subtitle">工作累了？来揍坏坏解压！<br>坏坏皮厚，随便打~<br>点击或滑动屏幕揍他，打到解压为止！</p>
+        <button class="start-btn" onclick="startGame()">开始揍坏坏 👊</button>
+    </div>
+
+    <!-- 游戏画布 -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- UI 层 -->
+    <div class="ui-layer" id="uiLayer" style="display:none;">
+        <div class="score-board">
+            <div class="label">妞妞的解压值</div>
+            <div class="score" id="score">0</div>
+            <div class="target">目标：100</div>
+        </div>
+        <div class="hint" id="hint">点击坏坏揍他！滑动屏幕抽他！</div>
+    </div>
+
+    <!-- 结局界面 -->
+    <div class="end-screen" id="endScreen">
+        <div class="heart">💖</div>
+        <h2>妞妞解压成功！</h2>
+        <div class="message">
+            <p>乖妞妞，今天也辛苦啦~</p>
+            <p>希望你每天都开开心心的</p>
+            <p>所有压力和烦恼都交给坏坏来扛</p>
+            <p class="highlight">坏坏会一直在你身边</p>
+            <p>陪你笑，陪你闹，陪你慢慢变老</p>
+            <p>我们天下第一好！💕</p>
+        </div>
+        <button class="restart-btn" onclick="restartGame()">再揍一次坏坏</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const startScreen = document.getElementById('startScreen');
+        const uiLayer = document.getElementById('uiLayer');
+        const endScreen = document.getElementById('endScreen');
+        const scoreEl = document.getElementById('score');
+        const hintEl = document.getElementById('hint');
+
+        let gameRunning = false;
+        let score = 0;
+        const targetScore = 100;
+        let badGuy = {
+            x: 0,
+            y: 0,
+            size: 80,
+            vx: 0,
+            vy: 0,
+            emoji: '🙇‍♂️',
+            hit: false,
+            hitTimer: 0,
+            dodgeTimer: 0
+        };
+
+        let particles = [];
+        let texts = [];
+        let lastTime = 0;
+
+        // ===== 音频系统 =====
+        let audioCtx = null;
+        let audioEnabled = false;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            audioEnabled = true;
+        }
+
+        // 播放打击音效 "啪"
+        function playHitSound() {
+            if (!audioEnabled || !audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(200, audioCtx.currentTime + 0.1);
+            gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+            osc.start(audioCtx.currentTime);
+            osc.stop(audioCtx.currentTime + 0.1);
+        }
+
+        // 播放坏坏叫声 "嘤"
+        function playCrySound() {
+            if (!audioEnabled || !audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(400, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(600, audioCtx.currentTime + 0.15);
+            gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
+            osc.start(audioCtx.currentTime);
+            osc.stop(audioCtx.currentTime + 0.15);
+        }
+
+        // 播放闪躲音效 "嗖"
+        function playDodgeSound() {
+            if (!audioEnabled || !audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(300, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.2);
+            gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+            osc.start(audioCtx.currentTime);
+            osc.stop(audioCtx.currentTime + 0.2);
+        }
+
+        // 播放胜利音效（欢快音符）
+        function playWinSound() {
+            if (!audioEnabled || !audioCtx) return;
+            const notes = [523, 659, 784, 1047]; // C5, E5, G5, C6
+            notes.forEach((freq, i) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime + i * 0.15);
+                gain.gain.setValueAtTime(0, audioCtx.currentTime + i * 0.15);
+                gain.gain.linearRampToValueAtTime(0.3, audioCtx.currentTime + i * 0.15 + 0.05);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + i * 0.15 + 0.4);
+                osc.start(audioCtx.currentTime + i * 0.15);
+                osc.stop(audioCtx.currentTime + i * 0.15 + 0.4);
+            });
+        }
+
+        // 播放开始音效
+        function playStartSound() {
+            if (!audioEnabled || !audioCtx) return;
+            const notes = [440, 554, 659]; // A4, C#5, E5
+            notes.forEach((freq, i) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime + i * 0.1);
+                gain.gain.setValueAtTime(0.2, audioCtx.currentTime + i * 0.1);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + i * 0.1 + 0.3);
+                osc.start(audioCtx.currentTime + i * 0.1);
+                osc.stop(audioCtx.currentTime + i * 0.1 + 0.3);
+            });
+        }
+
+        const hitTexts = ['哎哟！', '疼！', '错了错了！', '妞妞饶命！', '妞妞最棒！', '手下留情！', '爱你！', '求放过！'];
+        const dodgeTexts = ['打不到！', '嘿嘿~', '躲！', ' missed！', '太慢啦~'];
+
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        function startGame() {
+            initAudio(); // 初始化音频（用户点击后解锁）
+            playStartSound(); // 播放开始音效
+            startScreen.classList.add('hidden');
+            uiLayer.style.display = 'block';
+            gameRunning = true;
+            score = 0;
+            scoreEl.textContent = score;
+
+            badGuy.x = canvas.width / 2;
+            badGuy.y = canvas.height / 2;
+            badGuy.vx = 0;
+            badGuy.vy = 0;
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        function restartGame() {
+            endScreen.classList.remove('active');
+            gameRunning = true;
+            score = 0;
+            scoreEl.textContent = score;
+            badGuy.x = canvas.width / 2;
+            badGuy.y = canvas.height / 2;
+            badGuy.vx = 0;
+            badGuy.vy = 0;
+            particles = [];
+            texts = [];
+            requestAnimationFrame(gameLoop);
+        }
+
+        function gameLoop(timestamp) {
+            if (!gameRunning) return;
+
+            const dt = (timestamp - lastTime) / 1000;
+            lastTime = timestamp;
+
+            update(dt);
+            draw();
+
+            if (score >= targetScore) {
+                endGame();
+                return;
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        function update(dt) {
+            // 坏坏移动逻辑
+            if (badGuy.dodgeTimer > 0) {
+                badGuy.dodgeTimer -= dt;
+                badGuy.x += badGuy.vx * dt * 300;
+                badGuy.y += badGuy.vy * dt * 300;
+            } else {
+                // 随机小幅度移动
+                badGuy.x += Math.sin(Date.now() / 500) * 0.5;
+                badGuy.y += Math.cos(Date.now() / 600) * 0.5;
+            }
+
+            // 边界限制
+            const margin = badGuy.size;
+            badGuy.x = Math.max(margin, Math.min(canvas.width - margin, badGuy.x));
+            badGuy.y = Math.max(margin + 50, Math.min(canvas.height - margin - 100, badGuy.y));
+
+            // 被击中恢复
+            if (badGuy.hitTimer > 0) {
+                badGuy.hitTimer -= dt;
+                if (badGuy.hitTimer <= 0) {
+                    badGuy.hit = false;
+                    badGuy.emoji = '🙇‍♂️';
+                }
+            }
+
+            // 更新粒子
+            particles = particles.filter(p => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.5;
+                p.life -= dt;
+                return p.life > 0;
+            });
+
+            // 更新飘浮文字
+            texts = texts.filter(t => {
+                t.y -= 2;
+                t.life -= dt;
+                return t.life > 0;
+            });
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 画粒子
+            particles.forEach(p => {
+                ctx.globalAlpha = p.life;
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+
+            // 画坏坏
+            ctx.save();
+            ctx.translate(badGuy.x, badGuy.y);
+
+            if (badGuy.hit) {
+                ctx.rotate(Math.sin(Date.now() / 50) * 0.3);
+                ctx.scale(0.9, 0.9);
+            }
+
+            ctx.font = `${badGuy.size}px serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(badGuy.emoji, 0, 0);
+
+            // 画名字
+            ctx.font = 'bold 16px sans-serif';
+            ctx.fillStyle = '#fff';
+            ctx.strokeStyle = '#e84393';
+            ctx.lineWidth = 3;
+            ctx.strokeText('坏坏', 0, badGuy.size / 2 + 20);
+            ctx.fillText('坏坏', 0, badGuy.size / 2 + 20);
+
+            ctx.restore();
+
+            // 画飘浮文字
+            texts.forEach(t => {
+                ctx.save();
+                ctx.globalAlpha = Math.min(1, t.life);
+                ctx.font = `bold ${t.size}px sans-serif`;
+                ctx.fillStyle = t.color;
+                ctx.textAlign = 'center';
+                ctx.fillText(t.text, t.x, t.y);
+                ctx.restore();
+            });
+        }
+
+        function hitBadGuy(x, y) {
+            const dx = x - badGuy.x;
+            const dy = y - badGuy.y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+
+            if (dist < badGuy.size) {
+                // 打中了！
+                score += 10;
+                scoreEl.textContent = score;
+
+                badGuy.hit = true;
+                badGuy.hitTimer = 0.3;
+                badGuy.emoji = ['😣', '😫', '😭', '🥺'][Math.floor(Math.random() * 4)];
+
+                // 击退效果
+                badGuy.vx = dx / dist * -2;
+                badGuy.vy = dy / dist * -2;
+                badGuy.dodgeTimer = 0.2;
+
+                // 播放音效
+                playHitSound();
+                playCrySound();
+
+                // 粒子效果
+                for (let i = 0; i < 10; i++) {
+                    particles.push({
+                        x: badGuy.x,
+                        y: badGuy.y,
+                        vx: (Math.random() - 0.5) * 10,
+                        vy: (Math.random() - 0.5) * 10,
+                        size: Math.random() * 5 + 2,
+                        color: ['#e84393', '#fd79a8', '#ffeaa7', '#fab1a0'][Math.floor(Math.random() * 4)],
+                        life: 1
+                    });
+                }
+
+                // 飘浮文字
+                texts.push({
+                    text: hitTexts[Math.floor(Math.random() * hitTexts.length)],
+                    x: badGuy.x,
+                    y: badGuy.y - 50,
+                    size: 24,
+                    color: '#e84393',
+                    life: 1
+                });
+
+                // 隐藏提示
+                if (score >= 30) {
+                    hintEl.style.display = 'none';
+                }
+
+                return true;
+            }
+            return false;
+        }
+
+        function missBadGuy(x, y) {
+            // 没打中，坏坏嘲讽
+            texts.push({
+                text: dodgeTexts[Math.floor(Math.random() * dodgeTexts.length)],
+                x: badGuy.x,
+                y: badGuy.y - 60,
+                size: 18,
+                color: '#636e72',
+                life: 0.8
+            });
+
+            // 播放闪躲音效
+            playDodgeSound();
+
+            // 坏坏快速躲开
+            const dx = badGuy.x - x;
+            const dy = badGuy.y - y;
+            const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+            badGuy.vx = dx / dist * 3;
+            badGuy.vy = dy / dist * 3;
+            badGuy.dodgeTimer = 0.5;
+        }
+
+        function endGame() {
+            gameRunning = false;
+            playWinSound(); // 播放胜利音效
+            endScreen.classList.add('active');
+        }
+
+        // 触摸事件（合并处理，避免冲突）
+        let swipeStart = null;
+        let lastSwipeCheck = 0;
+
+        canvas.addEventListener('touchstart', (e) => {
+            if (!gameRunning) return;
+            e.preventDefault();
+
+            const touch = e.touches[0];
+            const rect = canvas.getBoundingClientRect();
+            const x = touch.clientX - rect.left;
+            const y = touch.clientY - rect.top;
+
+            swipeStart = { x: x, y: y, time: Date.now() };
+            lastSwipeCheck = Date.now();
+
+            // 立即检测点击
+            if (!hitBadGuy(x, y)) {
+                missBadGuy(x, y);
+            }
+        }, { passive: false });
+
+        canvas.addEventListener('touchmove', (e) => {
+            if (!gameRunning || !swipeStart) return;
+            e.preventDefault();
+
+            const touch = e.touches[0];
+            const rect = canvas.getBoundingClientRect();
+            const x = touch.clientX - rect.left;
+            const y = touch.clientY - rect.top;
+
+            // 滑动过程中检测是否划过坏坏（限制检测频率）
+            const now = Date.now();
+            if (now - lastSwipeCheck > 50) { // 每50ms检测一次
+                if (hitBadGuy(x, y)) {
+                    swipeStart = null; // 打中后重置滑动
+                }
+                lastSwipeCheck = now;
+            }
+        }, { passive: false });
+
+        canvas.addEventListener('touchend', () => {
+            swipeStart = null;
+        });
+
+        // 鼠标事件（PC端）
+        let mouseDown = false;
+        canvas.addEventListener('click', (e) => {
+            if (!gameRunning) return;
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+
+            if (!hitBadGuy(x, y)) {
+                missBadGuy(x, y);
+            }
+        });
+
+        canvas.addEventListener('mousedown', (e) => {
+            mouseDown = true;
+        });
+
+        canvas.addEventListener('mousemove', (e) => {
+            if (!gameRunning || !mouseDown) return;
+            const rect = canvas.getBoundingClientRect();
+            hitBadGuy(e.clientX - rect.left, e.clientY - rect.top);
+        });
+
+        canvas.addEventListener('mouseup', () => {
+            mouseDown = false;
+        });
+    </script>
+</body>
+</html>
